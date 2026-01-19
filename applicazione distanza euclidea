@@ -1,0 +1,33 @@
+import numpy as np
+import pandas as pd
+
+def compute_avg_euclidean_dist(group: pd.DataFrame) -> pd.Series:
+    N = len(group)
+    # Se c'è solo una farfalla, la distanza media dagli altri è 0
+    if N <= 1:
+        return pd.Series(0.0, index=group.index)
+
+    # Estraiamo le coordinate come array NumPy
+    x = group['x'].to_numpy()
+    y = group['y'].to_numpy()
+
+    # Calcolo delle differenze usando il broadcasting (crea matrici N x N)
+    # x[:, None] crea un vettore colonna, x[None, :] un vettore riga
+    dx = x[:, None] - x[None, :]
+    dy = y[:, None] - y[None, :]
+
+    # Calcolo della matrice delle distanze (N x N)
+    # Usiamo np.sqrt perché math.sqrt non accetta matrici
+    dist_matrix = np.sqrt(dx**2 + dy**2)
+
+    # Calcoliamo la media escludendo la distanza con se stessi.
+    # La somma sulla riga divisa per (N - 1) esclude implicitamente lo 0 sulla diagonale.
+    avg_dist = dist_matrix.sum(axis=1) / (N - 1)
+
+    return pd.Series(avg_dist, index=group.index)
+
+# Applicazione del raggruppamento
+df['avg_coll_dist'] = (
+    df.groupby(['year', 'month'], group_keys=False)
+      .apply(compute_avg_euclidean_dist)
+)
